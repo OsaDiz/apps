@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>PnL для себя</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --muted: #64748b;
+      --text: #0f172a;
+      --line: #e2e8f0;
+      --soft: #f1f5f9;
+      --good-bg: #ecfdf5;
+      --good-text: #047857;
+      --bad-bg: #fff1f2;
+      --bad-text: #be123c;
+      --radius: 20px;
+      --shadow: 0 8px 24px rgba(15, 23, 42, .06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--text);
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 14px; }
+    .stack { display: grid; gap: 14px; }
+    .card { background: var(--card); border-radius: 28px; box-shadow: var(--shadow); padding: 18px; }
+    .head { display:flex; gap:12px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; }
+    .title { font-size: 32px; font-weight: 800; margin: 0; }
+    .sub { color: var(--muted); margin-top: 6px; font-size: 14px; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; }
+    .grid4 { display:grid; gap:14px; grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .grid3 { display:grid; gap:14px; grid-template-columns: 1fr 2fr; }
+    .grid2 { display:grid; gap:14px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .stat { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+    .stat .val { font-size: 30px; font-weight: 800; margin-top: 8px; word-break: break-word; }
+    .badge { padding: 12px; border-radius: 16px; background: var(--soft); }
+    .good { background: var(--good-bg); color: var(--good-text); }
+    .bad { background: var(--bad-bg); color: var(--bad-text); }
+    .muted { color: var(--muted); font-size: 14px; }
+    .section-title { font-weight: 800; font-size: 22px; margin: 0; }
+    button, input, select { font: inherit; }
+    button {
+      border: 1px solid var(--line); background: white; color: var(--text); border-radius: 16px; padding: 10px 14px; cursor:pointer;
+    }
+    button.primary { background: #0f172a; color: white; border-color: #0f172a; }
+    button.secondary { background: var(--soft); }
+    input, select {
+      width: 100%; border:1px solid var(--line); background:white; border-radius: 16px; padding: 10px 12px; min-height: 42px;
+    }
+    .item-row { display:grid; grid-template-columns: 1.6fr .8fr auto; gap:8px; }
+    .cash-item-row { display:grid; grid-template-columns: 1.4fr .7fr 140px auto; gap:8px; }
+    .inline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .note { background: #ecfeff; color: #155e75; border-radius: 16px; padding: 12px; font-size: 14px; }
+    .pill { padding: 9px 12px; border-radius: 16px; font-size: 13px; font-weight: 700; }
+    .pill.in { background: var(--good-bg); color: var(--good-text); }
+    .pill.out { background: var(--bad-bg); color: var(--bad-text); }
+    .history-bars { display:grid; gap:12px; }
+    .history-row { display:grid; gap:6px; }
+    .bar-wrap { display:grid; gap:6px; }
+    .bar-label { display:flex; justify-content:space-between; font-size: 13px; color: var(--muted); }
+    .bar-track { height: 12px; border-radius: 999px; background: var(--soft); overflow:hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .pie-list { display:grid; gap:10px; }
+    .pie-item { display:grid; grid-template-columns: auto 1fr auto; gap:10px; align-items:center; }
+    .dot { width:12px; height:12px; border-radius:999px; }
+    .percent-bar { height:10px; border-radius:999px; background: var(--soft); overflow:hidden; }
+    .percent-fill { height:100%; }
+    .tabs button.active { background:#0f172a; color:white; border-color:#0f172a; }
+    .matrix { display:grid; gap:14px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .empty { padding: 12px; border-radius: 16px; background: var(--soft); color: var(--muted); font-size: 14px; }
+    .task-row { display:grid; grid-template-columns: 1fr auto; gap:8px; }
+    label.check { display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--line); border-radius:16px; padding: 0 10px; color: var(--muted); font-size: 14px; }
+    .hide { display:none; }
+    @media (max-width: 980px) {
+      .grid4, .grid3, .grid2, .matrix { grid-template-columns: 1fr; }
+      .title { font-size: 26px; }
+    }
+    @media (max-width: 640px) {
+      .container { padding: 10px; }
+      .card { padding: 14px; border-radius: 22px; }
+      .item-row, .cash-item-row { grid-template-columns: 1fr; }
+      .stat .val { font-size: 24px; }
+      .head { gap: 10px; }
+      .row { display:grid; grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container stack">
+    <div class="head">
+      <div>
+        <h1 class="title">PnL для себя</h1>
+        <div class="sub">Личная система: PnL, Cash Flow, аналитика по месяцам и задачник.</div>
+      </div>
+      <div class="row tabs">
+        <button id="tab-finance" class="primary active">Финансы</button>
+        <button id="tab-tasks">Задачник</button>
+        <input id="monthLabel" placeholder="Например: апрель 2026" style="width: 190px;" />
+        <button id="saveMonth" class="primary">Сохранить месяц</button>
+        <button id="resetAll">Сбросить всё</button>
+      </div>
+    </div>
+
+    <div id="financeView" class="stack">
+      <div class="grid4" id="stats"></div>
+      <div class="grid3">
+        <div class="card stack">
+          <div class="head">
+            <h2 class="section-title">PnL: ручные доходы</h2>
+            <button id="addIncome">Добавить</button>
+          </div>
+          <div id="incomeList" class="stack"></div>
+          <div class="badge" id="manualIncomeTotal"></div>
+          <div class="note">Поступления из Cash Flow с галочкой «В PnL» автоматически попадут в доходы.</div>
+        </div>
+        <div class="stack">
+          <div class="head">
+            <h2 class="section-title">PnL: расходы</h2>
+            <button id="addExpenseCategory">Категория</button>
+          </div>
+          <div id="expenseCategories" class="stack"></div>
+        </div>
+      </div>
+
+      <div class="card stack">
+        <div>
+          <h2 class="section-title">Cash Flow</h2>
+          <div class="sub">Реальные движения денег: сколько было в начале, что пришло и что ушло. Любую статью можно включать или выключать из PnL.</div>
+        </div>
+        <div class="grid4">
+          <div>
+            <div class="muted">Остаток на начало</div>
+            <input id="openingBalance" placeholder="0" />
+          </div>
+          <div class="badge"><div class="muted">Поступления</div><div class="val" id="cashIn"></div></div>
+          <div class="badge"><div class="muted">Списания</div><div class="val" id="cashOut"></div></div>
+          <div class="badge"><div class="muted">Остаток на конец</div><div class="val" id="closingBalance"></div></div>
+        </div>
+        <div class="row">
+          <button id="addInflowCategory">Категория поступлений</button>
+          <button id="addOutflowCategory" class="secondary">Категория списаний</button>
+        </div>
+        <div id="cashFlowCategories" class="grid2"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card stack">
+          <div class="head">
+            <div>
+              <h2 class="section-title">Фильтр по месяцам</h2>
+              <div class="sub">Можно смотреть всю историю или конкретный месяц.</div>
+            </div>
+            <select id="historyFilter"></select>
+          </div>
+          <div id="historyChart" class="history-bars"></div>
+        </div>
+        <div class="card stack">
+          <div>
+            <h2 class="section-title">Структура расходов, %</h2>
+            <div class="sub">Показывает, на что уходит твой расходный пирог.</div>
+          </div>
+          <div id="expensePie" class="pie-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tasksView" class="hide">
+      <div id="taskMatrix" class="matrix"></div>
+    </div>
+  </div>
+
+<script>
+const COLORS = ['#e2e8f0','#cbd5e1','#94a3b8','#64748b','#475569','#334155'];
+const key = 'personal-pnl-static-data';
+
+const createDefaultData = () => ({
+  monthLabel: new Date().toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }),
+  selectedHistoryMonth: 'all',
+  activeTab: 'finance',
+  incomes: [
+    { id: crypto.randomUUID(), name: 'Зарплата / работа', amount: '' },
+    { id: crypto.randomUUID(), name: 'Фриланс', amount: '' },
+    { id: crypto.randomUUID(), name: 'Разовые проекты', amount: '' },
+    { id: crypto.randomUUID(), name: 'Побочки / шабашки', amount: '' },
+  ],
+  expenses: [
+    { id: crypto.randomUUID(), name: 'База', items: [
+      { id: crypto.randomUUID(), name: 'Жильё', amount: '' },
+      { id: crypto.randomUUID(), name: 'Еда дома / магазин', amount: '' },
+      { id: crypto.randomUUID(), name: 'Транспорт', amount: '' },
+      { id: crypto.randomUUID(), name: 'Связь / интернет', amount: '' },
+    ]},
+    { id: crypto.randomUUID(), name: 'Комфорт', items: [
+      { id: crypto.randomUUID(), name: 'Кафе / доставка', amount: '' },
+      { id: crypto.randomUUID(), name: 'Одежда', amount: '' },
+      { id: crypto.randomUUID(), name: 'Подписки', amount: '' },
+    ]},
+    { id: crypto.randomUUID(), name: 'Развитие', items: [
+      { id: crypto.randomUUID(), name: 'Обучение / курсы', amount: '' },
+      { id: crypto.randomUUID(), name: 'Книги', amount: '' },
+      { id: crypto.randomUUID(), name: 'Спорт', amount: '' },
+    ]},
+    { id: crypto.randomUUID(), name: 'Удовольствие', items: [
+      { id: crypto.randomUUID(), name: 'Развлечения', amount: '' },
+      { id: crypto.randomUUID(), name: 'Импульсные покупки', amount: '' },
+      { id: crypto.randomUUID(), name: 'Подарки', amount: '' },
+    ]},
+    { id: crypto.randomUUID(), name: 'Инвестиции в будущее', items: [
+      { id: crypto.randomUUID(), name: 'Подушка безопасности', amount: '' },
+      { id: crypto.randomUUID(), name: 'Инвестиции / накопления', amount: '' },
+      { id: crypto.randomUUID(), name: 'Большие цели', amount: '' },
+    ]},
+  ],
+  cashFlow: {
+    openingBalance: '',
+    categories: [
+      { id: crypto.randomUUID(), name: 'Доходы', type: 'inflow', items: [
+        { id: crypto.randomUUID(), name: 'Основной доход', amount: '', pnlLinked: true },
+        { id: crypto.randomUUID(), name: 'Прочие поступления', amount: '', pnlLinked: true },
+      ]},
+      { id: crypto.randomUUID(), name: 'Расходы', type: 'outflow', items: [
+        { id: crypto.randomUUID(), name: 'Обязательные платежи', amount: '', pnlLinked: true },
+        { id: crypto.randomUUID(), name: 'Прочие списания', amount: '', pnlLinked: true },
+      ]},
+    ],
+  },
+  taskBoard: {
+    urgentImportant: [],
+    notUrgentImportant: [],
+    urgentNotImportant: [],
+    notUrgentNotImportant: [],
+  },
+  history: [],
+});
+
+let data = load();
+function load() {
+  try { return JSON.parse(localStorage.getItem(key)) || createDefaultData(); } catch { return createDefaultData(); }
+}
+function save() { localStorage.setItem(key, JSON.stringify(data)); }
+function money(v){ return new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(v||0); }
+function num(v){ const p = Number(String(v ?? '').replace(/\s/g,'').replace(',', '.')); return Number.isFinite(p) ? p : 0; }
+function totals(){
+  const manualIncome = data.incomes.reduce((s,i)=>s+num(i.amount),0);
+  const cashIn = data.cashFlow.categories.filter(c=>c.type==='inflow').reduce((s,c)=>s+c.items.reduce((x,i)=>x+num(i.amount),0),0);
+  const cashOut = data.cashFlow.categories.filter(c=>c.type==='outflow').reduce((s,c)=>s+c.items.reduce((x,i)=>x+num(i.amount),0),0);
+  const linkedIncome = data.cashFlow.categories.filter(c=>c.type==='inflow').reduce((s,c)=>s+c.items.filter(i=>i.pnlLinked).reduce((x,i)=>x+num(i.amount),0),0);
+  const manualExpenseCats = data.expenses.map(c => ({...c, total: c.items.reduce((s,i)=>s+num(i.amount),0)}));
+  const manualExpenses = manualExpenseCats.reduce((s,c)=>s+c.total,0);
+  const linkedExpenses = data.cashFlow.categories.filter(c=>c.type==='outflow').reduce((s,c)=>s+c.items.filter(i=>i.pnlLinked).reduce((x,i)=>x+num(i.amount),0),0);
+  const totalIncome = manualIncome + linkedIncome;
+  const totalExpenses = manualExpenses + linkedExpenses;
+  const openingBalance = num(data.cashFlow.openingBalance);
+  const closingBalance = openingBalance + cashIn - cashOut;
+  return { manualIncome, cashIn, cashOut, manualExpenseCats, totalIncome, totalExpenses, net: totalIncome-totalExpenses, openingBalance, closingBalance };
+}
+function setActiveTab(tab){ data.activeTab = tab; save(); render(); }
+function setHistoryFilter(v){ data.selectedHistoryMonth = v; save(); render(); }
+function updateMonthLabel(v){ data.monthLabel = v; save(); }
+function resetAll(){ if(confirm('Сбросить всё?')) { data = createDefaultData(); save(); render(); } }
+function saveMonth(){ const t = totals(); const record = { id: crypto.randomUUID(), monthLabel: data.monthLabel || new Date().toLocaleDateString('ru-RU',{month:'long',year:'numeric'}), income:t.totalIncome, expenses:t.totalExpenses, net:t.net, cashIn:t.cashIn, cashOut:t.cashOut, closingBalance:t.closingBalance }; data.history = [...data.history.filter(x=>x.monthLabel!==record.monthLabel), record]; data.selectedHistoryMonth = record.monthLabel; save(); render(); }
+
+function render(){
+  const t = totals();
+  document.getElementById('monthLabel').value = data.monthLabel || '';
+  document.getElementById('financeView').classList.toggle('hide', data.activeTab!=='finance');
+  document.getElementById('tasksView').classList.toggle('hide', data.activeTab!=='tasks');
+  document.getElementById('tab-finance').className = data.activeTab==='finance' ? 'primary active' : '';
+  document.getElementById('tab-tasks').className = data.activeTab==='tasks' ? 'primary active' : '';
+
+  document.getElementById('stats').innerHTML = [
+    stat('Доход', money(t.totalIncome)),
+    stat('Расход', money(t.totalExpenses)),
+    stat('Чистый результат', money(t.net), t.net>=0?'good':'bad'),
+    stat('Остаток денег', money(t.closingBalance), t.closingBalance>=0?'good':'bad')
+  ].join('');
+
+  document.getElementById('manualIncomeTotal').innerHTML = `Ручные доходы PnL: <b>${money(t.manualIncome)}</b>`;
+  document.getElementById('cashIn').textContent = money(t.cashIn);
+  document.getElementById('cashOut').textContent = money(t.cashOut);
+  document.getElementById('closingBalance').textContent = money(t.closingBalance);
+  document.getElementById('openingBalance').value = data.cashFlow.openingBalance || '';
+
+  renderIncomes();
+  renderExpenses(t.manualExpenseCats);
+  renderCashFlow();
+  renderHistory();
+  renderExpensePie(t.manualExpenseCats, t.totalExpenses);
+  renderTasks();
+}
+function stat(title, value, cls=''){ return `<div class="card stat"><div><div class="muted">${title}</div><div class="val">${value}</div></div><div class="badge ${cls}">●</div></div>`; }
+function renderIncomes(){
+  const root = document.getElementById('incomeList');
+  root.innerHTML = '';
+  data.incomes.forEach(item => {
+    const row = document.createElement('div'); row.className='item-row';
+    row.innerHTML = `<input value="${escapeHtml(item.name)}" placeholder="Название"><input value="${escapeHtml(item.amount)}" placeholder="0"><button>Удалить</button>`;
+    row.children[0].oninput = e => { item.name = e.target.value; save(); };
+    row.children[1].oninput = e => { item.amount = e.target.value; save(); render(); };
+    row.children[2].onclick = () => { data.incomes = data.incomes.filter(x=>x.id!==item.id); save(); render(); };
+    root.appendChild(row);
+  });
+}
+function renderExpenses(cats){
+  const root = document.getElementById('expenseCategories'); root.innerHTML='';
+  cats.forEach(category => {
+    const card = document.createElement('div'); card.className='card stack';
+    const head = document.createElement('div'); head.className='head';
+    head.innerHTML = `<input style="max-width:320px;font-weight:700;" value="${escapeHtml(category.name)}"><div class="inline"><div class="badge">Итого: ${money(category.total)}</div><button>Удалить</button></div>`;
+    head.children[0].oninput = e => { const c = data.expenses.find(x=>x.id===category.id); c.name=e.target.value; save(); };
+    head.querySelector('button').onclick = () => { data.expenses = data.expenses.filter(x=>x.id!==category.id); save(); render(); };
+    card.appendChild(head);
+    category.items.forEach(item => {
+      const row = document.createElement('div'); row.className='item-row';
+      row.innerHTML = `<input value="${escapeHtml(item.name)}" placeholder="Статья расхода"><input value="${escapeHtml(item.amount)}" placeholder="0"><button>Удалить</button>`;
+      row.children[0].oninput = e => { data.expenses.find(c=>c.id===category.id).items.find(i=>i.id===item.id).name = e.target.value; save(); };
+      row.children[1].oninput = e => { data.expenses.find(c=>c.id===category.id).items.find(i=>i.id===item.id).amount = e.target.value; save(); render(); };
+      row.children[2].onclick = () => { data.expenses.find(c=>c.id===category.id).items = data.expenses.find(c=>c.id===category.id).items.filter(i=>i.id!==item.id); save(); render(); };
+      card.appendChild(row);
+    });
+    const btn = document.createElement('button'); btn.className='secondary'; btn.textContent='Добавить статью';
+    btn.onclick = ()=>{ data.expenses.find(c=>c.id===category.id).items.push({id:crypto.randomUUID(), name:'Новая статья', amount:''}); save(); render(); };
+    card.appendChild(btn);
+    root.appendChild(card);
+  });
+}
+function renderCashFlow(){
+  const root = document.getElementById('cashFlowCategories'); root.innerHTML='';
+  data.cashFlow.categories.forEach(category => {
+    const total = category.items.reduce((s,i)=>s+num(i.amount),0);
+    const card = document.createElement('div'); card.className='card stack';
+    card.innerHTML = `<div class="head"><div class="inline"><input value="${escapeHtml(category.name)}"><div class="pill ${category.type==='inflow'?'in':'out'}">${category.type==='inflow'?'Поступления':'Списания'}</div></div><div class="inline"><div class="badge">Итого: ${money(total)}</div><button>Удалить</button></div></div>`;
+    card.querySelector('input').oninput = e => { category.name=e.target.value; save(); };
+    card.querySelector('button').onclick = () => { data.cashFlow.categories = data.cashFlow.categories.filter(x=>x.id!==category.id); save(); render(); };
+    category.items.forEach(item => {
+      const row = document.createElement('div'); row.className='cash-item-row';
+      row.innerHTML = `<input value="${escapeHtml(item.name)}" placeholder="Название"><input value="${escapeHtml(item.amount)}" placeholder="0"><label class="check"><input type="checkbox" ${item.pnlLinked?'checked':''}> В PnL</label><button>Удалить</button>`;
+      row.children[0].oninput = e => { item.name = e.target.value; save(); };
+      row.children[1].oninput = e => { item.amount = e.target.value; save(); render(); };
+      row.querySelector('input[type="checkbox"]').onchange = e => { item.pnlLinked = e.target.checked; save(); render(); };
+      row.querySelector('button').onclick = ()=>{ category.items = category.items.filter(x=>x.id!==item.id); save(); render(); };
+      card.appendChild(row);
+    });
+    const btn = document.createElement('button'); btn.className='secondary'; btn.textContent='Добавить статью';
+    btn.onclick = ()=>{ category.items.push({id:crypto.randomUUID(), name:'Новая статья', amount:'', pnlLinked:true}); save(); render(); };
+    card.appendChild(btn);
+    root.appendChild(card);
+  });
+}
+function renderHistory(){
+  const sel = document.getElementById('historyFilter');
+  const options = ['all', ...data.history.map(i=>i.monthLabel)];
+  sel.innerHTML = options.map(v=>`<option value="${v}">${v==='all'?'Все месяцы':v}</option>`).join('');
+  sel.value = data.selectedHistoryMonth || 'all';
+  const list = (data.selectedHistoryMonth && data.selectedHistoryMonth !== 'all') ? data.history.filter(i=>i.monthLabel===data.selectedHistoryMonth) : data.history;
+  const max = Math.max(1, ...list.flatMap(i => [i.income||0, i.expenses||0, Math.abs(i.net||0)]));
+  document.getElementById('historyChart').innerHTML = list.length ? list.map(item => `
+    <div class="history-row">
+      <div><b>${item.monthLabel}</b></div>
+      ${bar('Доход', item.income, max, '#94a3b8')}
+      ${bar('Расход', item.expenses, max, '#64748b')}
+      ${bar('Чистый результат', Math.abs(item.net), max, item.net >= 0 ? '#10b981' : '#e11d48', money(item.net))}
+    </div>`).join('') : `<div class="empty">Пока нет сохранённых месяцев</div>`;
+}
+function bar(name, value, max, color, shown){ const w = Math.max(4, (value/max)*100); return `<div class="bar-wrap"><div class="bar-label"><span>${name}</span><span>${shown || money(value)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${color}"></div></div></div>`; }
+function renderExpensePie(cats, totalExpenses){
+  const total = totalExpenses || 1;
+  const rows = cats.filter(c=>c.total>0).map((c,idx)=>({ ...c, p: +((c.total/total)*100).toFixed(1), color: COLORS[idx%COLORS.length] }));
+  document.getElementById('expensePie').innerHTML = rows.length ? rows.map(r => `
+    <div class="pie-item">
+      <div class="dot" style="background:${r.color}"></div>
+      <div>
+        <div class="bar-label"><span>${r.name}</span><span>${r.p}% · ${money(r.total)}</span></div>
+        <div class="percent-bar"><div class="percent-fill" style="width:${r.p}%;background:${r.color}"></div></div>
+      </div>
+      <div></div>
+    </div>`).join('') : `<div class="empty">Пока нет расходов для анализа</div>`;
+}
+function renderTasks(){
+  const root = document.getElementById('taskMatrix');
+  const items = [
+    ['urgentImportant','Срочные / важные','Делать сразу'],
+    ['notUrgentImportant','Не срочные / важные','Планировать'],
+    ['urgentNotImportant','Срочные / не важные','Делегировать или упрощать'],
+    ['notUrgentNotImportant','Не срочные / не важные','Убирать'],
+  ];
+  root.innerHTML = '';
+  items.forEach(([key,title,subtitle]) => {
+    const card = document.createElement('div'); card.className='card stack';
+    card.innerHTML = `<div class="head"><div><h2 class="section-title" style="font-size:20px">${title}</h2><div class="sub">${subtitle}</div></div><button>Добавить</button></div>`;
+    card.querySelector('button').onclick = ()=>{ data.taskBoard[key].push({id:crypto.randomUUID(), text:'Новая задача'}); save(); render(); };
+    if(!data.taskBoard[key].length){ const e=document.createElement('div'); e.className='empty'; e.textContent='Пока пусто'; card.appendChild(e); }
+    data.taskBoard[key].forEach(task=>{
+      const row=document.createElement('div'); row.className='task-row';
+      row.innerHTML = `<input value="${escapeHtml(task.text)}" placeholder="Задача"><button>Удалить</button>`;
+      row.children[0].oninput = e=>{ task.text=e.target.value; save(); };
+      row.children[1].onclick = ()=>{ data.taskBoard[key] = data.taskBoard[key].filter(x=>x.id!==task.id); save(); render(); };
+      card.appendChild(row);
+    });
+    root.appendChild(card);
+  });
+}
+function escapeHtml(s){ return String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+
+document.getElementById('tab-finance').onclick = ()=>setActiveTab('finance');
+document.getElementById('tab-tasks').onclick = ()=>setActiveTab('tasks');
+document.getElementById('monthLabel').oninput = e=>updateMonthLabel(e.target.value);
+document.getElementById('saveMonth').onclick = saveMonth;
+document.getElementById('resetAll').onclick = resetAll;
+document.getElementById('addIncome').onclick = ()=>{ data.incomes.push({id:crypto.randomUUID(), name:'Новый доход', amount:''}); save(); render(); };
+document.getElementById('addExpenseCategory').onclick = ()=>{ data.expenses.push({id:crypto.randomUUID(), name:'Новая категория', items:[{id:crypto.randomUUID(), name:'Новая статья', amount:''}]}); save(); render(); };
+document.getElementById('openingBalance').oninput = e=>{ data.cashFlow.openingBalance = e.target.value; save(); render(); };
+document.getElementById('addInflowCategory').onclick = ()=>{ data.cashFlow.categories.push({id:crypto.randomUUID(), name:'Новая категория поступлений', type:'inflow', items:[{id:crypto.randomUUID(), name:'Новая статья', amount:'', pnlLinked:true}]}); save(); render(); };
+document.getElementById('addOutflowCategory').onclick = ()=>{ data.cashFlow.categories.push({id:crypto.randomUUID(), name:'Новая категория списаний', type:'outflow', items:[{id:crypto.randomUUID(), name:'Новая статья', amount:'', pnlLinked:true}]}); save(); render(); };
+document.getElementById('historyFilter').onchange = e=>setHistoryFilter(e.target.value);
+
+render();
+</script>
+</body>
+</html>
